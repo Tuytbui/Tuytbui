@@ -18,7 +18,7 @@ Code chạy được ở cả hai nơi, vì nó mở Sheet bằng ID. Nhưng nê
 ## 2. Triển khai (khoảng 10 phút)
 
 1. Vào <https://script.google.com>, bấm **New project**, đặt tên `Card Spending Web App`. Dùng **đúng tài khoản Google đang sở hữu Sheet**.
-2. Đổi tên `Code.gs` thành `WebApp`, xóa nội dung mặc định, dán toàn bộ `WebApp.gs`.
+2. **Giữ nguyên tên `Code.gs`** (KHÔNG đổi thành `WebApp`, vì Apps Script không cho file script và file HTML trùng tên), xóa nội dung mặc định, dán toàn bộ `WebApp.gs`.
 3. Bấm **＋ → HTML**, đặt tên **`WebApp`** (đúng tên này, không có đuôi), dán toàn bộ `WebApp.html`.
 4. Mở **Project Settings ⚙**:
    - **Time zone**: `(GMT+07:00) Ho Chi Minh` (hoặc Bangkok/Jakarta).
