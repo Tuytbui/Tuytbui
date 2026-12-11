@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Card Spending</title>
+<style>
+  :root{
+    --bg:#f3f5fa; --surface:#ffffff; --surface-2:#f7f8fc; --text:#0f172a; --muted:#64748b; --line:#e6e9f2;
+    --accent:#4f46e5; --accent-2:#7c3aed; --accent-soft:#eef0ff; --pos:#059669; --pos-soft:#e7f7f0;
+    --warn:#b45309; --warn-soft:#fff4e0; --neg:#e11d48; --shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+    --radius:20px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0b0f1a; --surface:#141a29; --surface-2:#1a2133; --text:#e8ecf5; --muted:#94a3b8; --line:#242c40;
+      --accent:#818cf8; --accent-2:#a78bfa; --accent-soft:#232a4a; --pos:#34d399; --pos-soft:#11302a;
+      --warn:#fbbf24; --warn-soft:#3a2c10; --neg:#fb7185; --shadow:none; }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+  .num{font-variant-numeric:tabular-nums}
+  .wrap{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+  @media (min-width:980px){
+    .wrap{max-width:1120px;padding-bottom:40px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+    .tabbar{display:none!important}
+  }
+
+  /* Header */
+  .top{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 14px}
+  .eyebrow{font-size:13px;color:var(--muted);font-weight:500}
+  h1{font-size:26px;line-height:1.15;margin:2px 0 0;letter-spacing:-.02em}
+  .icon-btn{width:42px;height:42px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);
+    display:grid;place-items:center;border:1px solid var(--line)}
+  .icon-btn svg{width:20px;height:20px}
+  .spin svg{animation:spin 0.9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .month-bar{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+  .month-bar .nav{width:36px;height:36px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:18px}
+  .month-bar .nav:disabled{opacity:.35}
+  .month-pill{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:36px;border-radius:12px;
+    background:var(--surface);border:1px solid var(--line);font-weight:600;position:relative}
+  .month-pill select{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+
+  .chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:999px;
+    background:var(--surface-2);color:var(--muted);white-space:nowrap}
+  .chip.closed{background:var(--pos-soft);color:var(--pos)}
+  .chip.provisional{background:var(--warn-soft);color:var(--warn)}
+  .chip.pending{background:var(--accent-soft);color:var(--accent)}
+  .chip.review{background:var(--warn-soft);color:var(--warn)}
+
+  /* Hero */
+  .hero{border-radius:26px;padding:20px 20px 18px;color:#fff;position:relative;overflow:hidden;
+    background:radial-gradient(120% 140% at 100% 0%,#8b5cf6 0%,rgba(139,92,246,0) 55%),linear-gradient(135deg,#312e81,#4f46e5 55%,#6d28d9);
+    box-shadow:0 12px 30px rgba(79,70,229,.28);margin-bottom:16px}
+  .hero::after{content:"";position:absolute;right:-60px;bottom:-80px;width:220px;height:220px;border-radius:50%;
+    background:rgba(255,255,255,.07)}
+  .hero .label{font-size:13.5px;opacity:.85;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .hero .big{font-size:36px;font-weight:700;letter-spacing:-.025em;margin:6px 0 2px}
+  .hero .delta{font-size:13px;opacity:.9}
+  .hero .delta b{font-weight:600}
+  .hero .split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;position:relative;z-index:1}
+  .hero .split div{background:rgba(255,255,255,.12);border-radius:14px;padding:10px 12px}
+  .hero .split small{display:block;font-size:12px;opacity:.8}
+  .hero .split strong{font-size:16px;font-weight:650}
+  .hero .foot{font-size:12px;opacity:.78;margin-top:12px;position:relative;z-index:1}
+  .hero .chip{background:rgba(255,255,255,.18);color:#fff}
+
+  /* Sections */
+  section.block{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line);
+    padding:16px;margin-bottom:16px}
+  .sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  h2{font-size:17px;margin:0;letter-spacing:-.01em}
+  .sub{font-size:12.5px;color:var(--muted)}
+
+  /* Cards */
+  .cards-scroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:2px 16px 6px;
+    scrollbar-width:none}
+  .cards-scroll::-webkit-scrollbar{display:none}
+  .card-col{flex:0 0 78%;max-width:300px;scroll-snap-align:start}
+  @media (min-width:980px){.cards-scroll{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible;margin:0;padding:0}
+    .card-col{max-width:none}}
+  .ccard{border-radius:18px;padding:14px 14px 12px;color:#fff;min-height:168px;display:flex;flex-direction:column;justify-content:space-between;
+    position:relative;overflow:hidden}
+  .ccard::before{content:"";position:absolute;width:180px;height:180px;border-radius:50%;right:-50px;top:-70px;background:rgba(255,255,255,.10)}
+  .ccard.MB{background:linear-gradient(135deg,#1e3a8a,#2563eb)}
+  .ccard.HSBC{background:linear-gradient(135deg,#7f1d1d,#dc2626)}
+  .ccard.Shinhan{background:linear-gradient(135deg,#0c4a6e,#0891b2)}
+  .ccard.other{background:linear-gradient(135deg,#334155,#64748b)}
+  .ccard .row{display:flex;justify-content:space-between;align-items:center;position:relative}
+  .ccard .bank{font-weight:700;font-size:16px;letter-spacing:.01em}
+  .ccard .chipimg{width:30px;height:22px;border-radius:5px;background:linear-gradient(135deg,#fde68a,#d4a017);opacity:.9}
+  .ccard small{font-size:11.5px;opacity:.8;display:block}
+  .ccard .amt{font-size:22px;font-weight:700;letter-spacing:-.02em}
+  .ccard .bottom{display:flex;justify-content:space-between;gap:8px;align-items:flex-end}
+  .ccard .bottom div:last-child{text-align:right}
+  .ccard .val{font-size:13.5px;font-weight:600;white-space:nowrap}
+  .ccard .bottom small{white-space:nowrap}
+  .due-badge{display:inline-block;margin-top:2px;font-size:10.5px;font-weight:700;background:rgba(255,255,255,.22);padding:2px 6px;border-radius:6px}
+  .due-badge.soon{background:#fbbf24;color:#422006}
+  .card-live{font-size:12px;color:var(--muted);padding:8px 4px 0;line-height:1.5}
+  .card-live b{color:var(--text);font-weight:600}
+
+  /* Stat tiles */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+  .tile{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:16px;padding:12px}
+  .tile .t-ico{font-size:18px}
+  .tile small{display:block;color:var(--muted);font-size:11.5px;margin-top:4px}
+  .tile strong{font-size:15px;font-weight:700;display:block;margin-top:1px}
+
+  /* Segmented */
+  .seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:3px}
+  .seg button{font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:8px;color:var(--muted)}
+  .seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+
+  /* Category */
+  .donut-wrap{display:flex;justify-content:center;margin:4px 0 12px}
+  .donut-wrap svg{width:200px;height:200px}
+  .cat-row{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+  .cat-row:first-child{border-top:0}
+  .ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px}
+  .cat-name{font-weight:600;font-size:14px}
+  .bar{height:5px;border-radius:3px;background:var(--surface-2);margin-top:6px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:3px}
+  .cat-amt{text-align:right;font-weight:650;font-size:14px}
+  .cat-amt small{display:block;color:var(--muted);font-weight:500;font-size:11.5px}
+
+  /* Trend */
+  .trend svg{width:100%;height:auto;display:block}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  /* Activity */
+  .chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:6px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .fchip{flex:0 0 auto;font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted)}
+  .fchip.on{background:var(--text);color:var(--surface);border-color:var(--text)}
+  .day{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 4px}
+  .tx{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:8px 0}
+  .tx .title{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx .meta{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .tx .amt{font-weight:650;font-size:14px;text-align:right;white-space:nowrap}
+  .tx .amt.credit{color:var(--pos)}
+  .tx.muted .title,.tx.muted .amt{color:var(--muted);font-weight:500}
+  .more{width:100%;margin-top:10px;padding:11px;border-radius:12px;background:var(--surface-2);font-weight:600;font-size:13.5px;color:var(--accent)}
+  .empty{color:var(--muted);font-size:13.5px;text-align:center;padding:18px 0}
+
+  footer{font-size:12px;color:var(--muted);text-align:center;line-height:1.6;margin:6px 0 10px}
+
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--surface) 88%,transparent);
+    backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);border-top:1px solid var(--line);
+    display:flex;justify-content:space-around;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  .tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--muted);min-width:64px}
+  .tabbar button svg{width:22px;height:22px}
+  .tabbar button.on{color:var(--accent)}
+
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:#111827;color:#fff;
+    padding:10px 14px;border-radius:12px;font-size:13px;z-index:20;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}
+  .toast.show{opacity:.95}
+  .err{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3;border-radius:16px;padding:14px;font-size:14px;margin-bottom:16px}
+  .skeleton{opacity:.5}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header class="top" id="top">
+    <div>
+      <div class="eyebrow">Family credit cards</div>
+      <h1>Card Spending</h1>
+    </div>
+    <button class="icon-btn" id="refreshBtn" aria-label="Refresh data" title="Refresh">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>
+    </button>
+  </header>
+
+  <div class="month-bar">
+    <button class="nav" id="prevM" aria-label="Previous month">‹</button>
+    <div class="month-pill"><span id="monthLabel">—</span><span id="monthChip"></span>
+      <select id="monthSel" aria-label="Choose month"></select></div>
+    <button class="nav" id="nextM" aria-label="Next month">›</button>
+  </div>
+
+  <div id="errBox"></div>
+
+  <div class="grid">
+    <div>
+      <section class="hero" id="hero"></section>
+      <div class="stats" id="stats"></div>
+      <section class="block" id="cardsSec">
+        <div class="sec-head"><h2>Cards</h2><span class="sub" id="cardsSub"></span></div>
+        <div class="cards-scroll" id="cards"></div>
+      </section>
+      <section class="block trend" id="trendSec">
+        <div class="sec-head"><h2>Monthly trend</h2><span class="sub">Tap a month to view it</span></div>
+        <div id="trend"></div>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>By purchase date</span>
+          <span><i style="background:var(--accent);opacity:.35"></i>Pending alerts</span>
+          <span><i style="background:#f59e0b"></i>By statement</span>
+        </div>
+      </section>
+    </div>
+    <div>
+      <section class="block" id="catSec">
+        <div class="sec-head"><h2>By category</h2>
+          <div class="seg" id="basisSeg">
+            <button data-b="B" class="on">Purchase date</button><button data-b="A">Statement</button>
+          </div>
+        </div>
+        <div class="donut-wrap" id="donut"></div>
+        <div id="catList"></div>
+      </section>
+      <section class="block" id="actSec">
+        <div class="sec-head"><h2>Recent activity</h2><span class="sub" id="actSub"></span></div>
+        <div class="chips" id="cardChips"></div>
+        <div class="chips" id="kindChips"></div>
+        <div id="txList"></div>
+      </section>
+    </div>
+  </div>
+  <footer id="foot"></footer>
+</div>
+
+<nav class="tabbar" id="tabbar">
+  <button data-go="top" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Overview</button>
+  <button data-go="cardsSec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>Cards</button>
+  <button data-go="catSec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Categories</button>
+  <button data-go="actSec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+var DATA = <?!= dataJson ?>;
+var KEY = <?!= wa_safeJson_(accessKey) ?>;
+
+/* ---------- Labels (Sheet data is in Vietnamese → English for display) ---------- */
+var CAT1 = {
+  'Siêu thị & thực phẩm':['Groceries','🛒','#10b981'], 'Ăn uống ngoài':['Dining out','🍜','#f59e0b'],
+  'Con cái':['Kids','🧸','#ec4899'], 'Y tế':['Health','🩺','#ef4444'], 'Đi lại':['Transport','🚗','#3b82f6'],
+  'Nhà cửa':['Home','🏠','#8b5cf6'], 'Mua sắm':['Shopping','🛍️','#6366f1'],
+  'Dịch vụ số & giải trí':['Digital & fun','🎬','#14b8a6'], 'Chi phí thẻ':['Card fees','💳','#64748b'],
+  'Khác':['Other','📦','#a3a3a3']
+};
+var EXTRA_COLORS = ['#0ea5e9','#d946ef','#84cc16','#f97316','#06b6d4'];
+var CAT2 = {
+  'Siêu thị & thực phẩm':'Groceries','Cà phê & ăn uống ngoài':'Coffee & dining','Đồ dùng cho bé':'Baby supplies',
+  'Khám nhi & y tế cho bé':'Pediatric care','Khám chữa bệnh':'Doctor & hospital','Nhà thuốc':'Pharmacy','Tiêm chủng':'Vaccination',
+  'Gọi xe (Grab, Xanh SM)':'Ride-hailing','Xăng xe':'Fuel & parking','Sửa chữa & bảo dưỡng xe':'Car repair',
+  'Vé máy bay & du lịch':'Flights & travel','Điện, nước, internet':'Utilities','Giúp việc & dịch vụ nhà':'Home services',
+  'Nội thất & đồ gia dụng':'Furniture & appliances','Mua sắm online – chưa phân loại':'Online shopping',
+  'Thời trang':'Fashion','Mua sắm khác':'Other shopping','Ứng dụng & thuê bao số':'Apps & subscriptions','Giải trí':'Entertainment',
+  'Phí thẻ':'Card fee','Lãi thẻ':'Card interest','Khác':'Other','Chưa xác định':'Unidentified','Bảo hiểm':'Insurance'
+};
+var TYPE = {
+  'Mua hàng':'Purchase','Hoàn tiền':'Refund','Trả góp (kỳ)':'Installment','Phí':'Fee','Lãi':'Interest',
+  'Thanh toán thẻ':'Card payment','Ưu đãi thẻ':'Card reward','Ghi có trùng':'Duplicate credit'
+};
+var SOURCE = {'Email MB':'MB email','Email HSBC':'HSBC email','App SOL (iPhone)':'SOL app','Statement':'Statement'};
+var STATUS = {closed:['Closed','closed'], provisional:['Provisional','provisional'], nodata:['No data','']};
+
+function cat1Info(name){
+  if (CAT1[name]) return {label:CAT1[name][0], icon:CAT1[name][1], color:CAT1[name][2]};
+  var i = (DATA.categories||[]).indexOf(name);
+  return {label:name||'Uncategorized', icon:'•', color:EXTRA_COLORS[Math.max(i,0)%EXTRA_COLORS.length]};
+}
+function t2(s){ return CAT2[s] || s || ''; }
+function tType(s){ return TYPE[s] || s || ''; }
+function tSrc(s){ return SOURCE[s] || s || ''; }
+
+/* ---------- Formatting ---------- */
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function vnd(n){ n=Math.round(n||0); return (n<0?'-':'')+'₫'+Math.abs(n).toLocaleString('en-US'); }
+function compact(n){
+  var a=Math.abs(n||0), s=n<0?'-':'';
+  if(a>=1e9) return s+'₫'+(a/1e9).toFixed(a>=1e10?0:1).replace(/\.0$/,'')+'B';
+  if(a>=1e6) return s+'₫'+(a/1e6).toFixed(a>=1e8?0:1).replace(/\.0$/,'')+'M';
+  if(a>=1e3) return s+'₫'+Math.round(a/1e3)+'K';
+  return s+'₫'+Math.round(a);
+}
+function pd(k){ if(!k) return null; var m=/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(k); if(!m) return null;
+  return new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)); }
+function hasTime(k){ return /T\d{2}:\d{2}/.test(k||''); }
+function fDay(k){ var d=pd(k); return d? d.toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '—'; }
+function fDT(k){ var d=pd(k); if(!d) return '—';
+  return hasTime(k)? d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : fDay(k); }
+function monthName(m, short){ var d=pd(m+'-01'); return d.toLocaleDateString('en-US',{month:short?'short':'long',year:short?undefined:'numeric'}); }
+function daysBetween(a,b){ var x=pd(a.slice(0,10)), y=pd(b.slice(0,10)); return Math.round((y-x)/864e5); }
+function pct(n){ return (Math.round(n*1000)/10).toFixed(1)+'%'; }
+
+/* ---------- State ---------- */
+var S = { month:null, basis:'B', card:'All', kind:'all', shown:25, loadedAtMs:Date.now(), busy:false };
+
+function render(){
+  var eb = document.getElementById('errBox');
+  if (!DATA || DATA.error){ eb.innerHTML='<div class="err"><b>Could not read the Sheet.</b><br>'+esc(DATA&&DATA.error||'No data')+'</div>'; return; }
+  eb.innerHTML='';
+  if (!S.month || DATA.months.indexOf(S.month)<0) S.month = DATA.defaultMonth;
+  renderMonthBar(); renderHero(); renderStats(); renderCards(); renderCategories(); renderTrend(); renderActivity(); renderFoot();
+}
+
+function M(){ return DATA.byMonth[S.month] || null; }
+function prevMonthKey(m){ var i=DATA.months.indexOf(m); return i>0? DATA.months[i-1] : null; }
+
+function renderMonthBar(){
+  var i = DATA.months.indexOf(S.month), m=M();
+  document.getElementById('monthLabel').textContent = S.month ? monthName(S.month) : '—';
+  var st = m? STATUS[m.status] : null;
+  document.getElementById('monthChip').innerHTML = st? '<span class="chip '+st[1]+'">'+st[0]+'</span>' : '';
+  document.getElementById('prevM').disabled = i<=0;
+  document.getElementById('nextM').disabled = i<0 || i>=DATA.months.length-1;
+  var sel = document.getElementById('monthSel');
+  sel.innerHTML = DATA.months.slice().reverse().map(function(k){ return '<option value="'+k+'"'+(k===S.month?' selected':'')+'>'+monthName(k)+'</option>'; }).join('');
+}
+
+function renderHero(){
+  var m=M(), h=document.getElementById('hero');
+  if(!m){ h.innerHTML='<div class="label">No data for this month</div><div class="big num">₫0</div>'; return; }
+  var pk=prevMonthKey(S.month), p=pk? DATA.byMonth[pk] : null, delta='';
+  if(p && p.latest>0){
+    var d=(m.latest-p.latest)/p.latest;
+    delta='<b>'+(d>=0?'▲ ':'▼ ')+pct(Math.abs(d))+'</b> vs '+monthName(pk,true)+(S.month===(DATA.today||'').slice(0,7)?' full month':'')+' ('+compact(p.latest)+')';
+  }
+  var pendCount = DATA.txns.filter(function(t){return t.pending && t.counts && t.month===S.month;}).length;
+  var isNow = S.month === (DATA.today||'').slice(0,7);
+  h.innerHTML =
+    '<div class="label"><span>'+(isNow?'Spent this month':'Spent in '+monthName(S.month,true))+' · up to date</span></div>'+
+    '<div class="big num">'+vnd(m.latest)+'</div>'+
+    '<div class="delta num">'+(delta||'&nbsp;')+'</div>'+
+    '<div class="split num">'+
+      '<div><small>Posted on statements</small><strong>'+vnd(m.B)+'</strong></div>'+
+      '<div><small>Pending alerts ('+pendCount+')</small><strong>'+vnd(m.pending)+'</strong></div>'+
+    '</div>'+
+    '<div class="foot num">Statement total (A): '+vnd(m.A)+' · '+m.statementsLoaded+'/'+m.statementsExpected+' statements</div>';
+}
+
+function renderStats(){
+  var m=M(), el=document.getElementById('stats');
+  if(!m){ el.innerHTML=''; return; }
+  el.innerHTML =
+    tile('🎁','Card rewards', vnd(m.rewardsA)) +
+    tile('🔎','Needs review', m.reviewCount+' · '+compact(m.reviewValue)) +
+    tile('🧾','Statements', m.statementsLoaded+' / '+m.statementsExpected);
+  function tile(i,l,v){ return '<div class="tile"><div class="t-ico">'+i+'</div><small>'+l+'</small><strong class="num">'+v+'</strong></div>'; }
+}
+
+function renderCards(){
+  var m=M(), el=document.getElementById('cards');
+  document.getElementById('cardsSub').textContent = 'Statement period '+monthName(S.month,true);
+  if(!m){ el.innerHTML='<div class="empty">No data</div>'; return; }
+  el.innerHTML = m.cards.map(function(c){
+    var live = DATA.live.filter(function(x){return x.card===c.card;})[0] || {};
+    var cls = ['MB','HSBC','Shinhan'].indexOf(c.card)>=0? c.card : 'other';
+    var dueHtml = '—', badge='';
+    if(c.due){
+      dueHtml = fDay(c.due);
+      var dd = daysBetween(DATA.today, c.due);
+      if(dd>=0 && dd<=5) badge='<span class="due-badge soon">'+(dd===0?'Due today':'in '+dd+' day'+(dd>1?'s':''))+'</span>';
+      else if(dd>5) badge='<span class="due-badge">in '+dd+' days</span>';
+    }
+    var body = c.hasStatement ?
+      '<div><small>Spent this cycle</small><div class="amt num">'+vnd(c.spendA)+'</div></div>'+
+      '<div class="bottom"><div><small>Statement balance</small><div class="val num">'+vnd(c.balance)+'</div></div>'+
+      '<div><small>Payment due</small><div class="val">'+dueHtml+'</div>'+badge+'</div></div>'
+      :
+      '<div><small>Spent this cycle</small><div class="amt num">'+vnd(c.spendA)+'</div></div>'+
+      '<div class="bottom"><div><small>No statement for this period yet</small></div></div>';
+    var liveHtml = '<div class="card-live num">New since statement'+(live.lastStatementTo?' ('+fDay(live.lastStatementTo)+')':'')+': <b>'+vnd(live.pending||0)+'</b><br>'+
+      'Last alert: '+(live.lastTxn? fDT(live.lastTxn) : 'none yet')+(live.source? ' · '+esc(tSrc(live.source)) : '')+'</div>';
+    return '<div class="card-col"><div class="ccard '+cls+'"><div class="row"><span class="bank">'+esc(c.card)+'</span><span class="chipimg"></span></div>'+body+'</div>'+liveHtml+'</div>';
+  }).join('');
+}
+
+function catValues(m){
+  return m.categories.map(function(c){
+    var v = S.basis==='A' ? c.A : c.B + c.pending;
+    return {name:c.name, v:v, pending:S.basis==='A'?0:c.pending};
+  });
+}
+
+function renderCategories(){
+  var m=M(), list=document.getElementById('catList'), dn=document.getElementById('donut');
+  if(!m){ list.innerHTML='<div class="empty">No data</div>'; dn.innerHTML=''; return; }
+  var rows = catValues(m).filter(function(r){return Math.abs(r.v)>0.5;}).sort(function(a,b){return b.v-a.v;});
+  var total = rows.reduce(function(s,r){return s+r.v;},0);
+  var pos = rows.filter(function(r){return r.v>0;}), posT = pos.reduce(function(s,r){return s+r.v;},0);
+
+  // Donut
+  var R=80, C=2*Math.PI*R, off=0, segs='';
+  pos.forEach(function(r){
+    var len = posT? r.v/posT*C : 0, gap = pos.length>1? Math.min(3, len*0.3) : 0;
+    segs += '<circle r="'+R+'" cx="100" cy="100" fill="none" stroke="'+cat1Info(r.name).color+'" stroke-width="22" stroke-dasharray="'+Math.max(len-gap,0)+' '+(C-Math.max(len-gap,0))+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 100 100)"/>';
+    off += len;
+  });
+  dn.innerHTML = '<svg viewBox="0 0 200 200" role="img" aria-label="Spending by category">'+
+    '<circle r="'+R+'" cx="100" cy="100" fill="none" stroke="var(--surface-2)" stroke-width="22"/>'+segs+
+    '<text x="100" y="94" text-anchor="middle" font-size="12" fill="var(--muted)">'+(S.basis==='A'?'Statement total':'Total spent')+'</text>'+
+    '<text x="100" y="118" text-anchor="middle" font-size="21" font-weight="700" fill="var(--text)">'+compact(total)+'</text></svg>';
+
+  if(!rows.length){ list.innerHTML='<div class="empty">No spending in this period</div>'; return; }
+  var max = Math.max.apply(null, rows.map(function(r){return Math.abs(r.v);}));
+  list.innerHTML = rows.map(function(r){
+    var ci=cat1Info(r.name), share = total? r.v/total : 0;
+    var sub = pct(share)+(r.pending? ' · incl. '+compact(r.pending)+' pending' : '');
+    return '<div class="cat-row"><div class="ico" style="background:'+ci.color+'22">'+ci.icon+'</div>'+
+      '<div><div class="cat-name">'+esc(ci.label)+'</div><div class="bar"><i style="width:'+(max?Math.abs(r.v)/max*100:0)+'%;background:'+ci.color+'"></i></div></div>'+
+      '<div class="cat-amt num">'+vnd(r.v)+'<small>'+sub+'</small></div></div>';
+  }).join('');
+}
+
+function renderTrend(){
+  var el=document.getElementById('trend');
+  var ms = DATA.months.slice(-12);
+  if(!ms.length){ el.innerHTML='<div class="empty">No data</div>'; return; }
+  var W=340, H=190, padL=36, padB=24, padT=10, innerW=W-padL-6, innerH=H-padB-padT;
+  var vals = ms.map(function(k){ var m=DATA.byMonth[k]; return {k:k, A:Math.max(m.A,0), B:Math.max(m.B,0), P:Math.max(m.pending,0)}; });
+  var max = Math.max.apply(null, vals.map(function(v){return Math.max(v.A, v.B+v.P);})) || 1;
+  var step = Math.pow(10, Math.floor(Math.log10(max))), nice = Math.ceil(max/step)*step; if(nice/step>6) step*=2; nice=Math.ceil(max/step)*step;
+  var y = function(v){ return padT + innerH - v/nice*innerH; };
+  var g='';
+  for(var t=0;t<=nice+1;t+=step){ g+='<line x1="'+padL+'" x2="'+(W-4)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="var(--line)" stroke-width="1"/>'+
+    '<text x="'+(padL-6)+'" y="'+(y(t)+3.5)+'" text-anchor="end" font-size="9.5" fill="var(--muted)">'+compact(t).replace('₫','')+'</text>'; }
+  var slot = innerW/vals.length, bw = Math.min(14, slot*0.32), bars='';
+  vals.forEach(function(v,i){
+    var x0 = padL + i*slot + slot/2, sel = v.k===S.month;
+    if(sel) bars+='<rect x="'+(padL+i*slot+2)+'" y="'+padT+'" width="'+(slot-4)+'" height="'+innerH+'" rx="6" fill="var(--accent-soft)"/>';
+    bars+='<rect x="'+(x0-bw-1)+'" y="'+y(v.B)+'" width="'+bw+'" height="'+(padT+innerH-y(v.B))+'" rx="3" fill="var(--accent)"/>';
+    if(v.P>0) bars+='<rect x="'+(x0-bw-1)+'" y="'+y(v.B+v.P)+'" width="'+bw+'" height="'+(y(v.B)-y(v.B+v.P))+'" rx="3" fill="var(--accent)" opacity=".35"/>';
+    bars+='<rect x="'+(x0+1)+'" y="'+y(v.A)+'" width="'+bw+'" height="'+(padT+innerH-y(v.A))+'" rx="3" fill="#f59e0b"/>';
+    bars+='<text x="'+x0+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" font-weight="'+(sel?700:500)+'" fill="'+(sel?'var(--text)':'var(--muted)')+'">'+monthName(v.k,true)+'</text>';
+    bars+='<rect data-m="'+v.k+'" x="'+(padL+i*slot)+'" y="0" width="'+slot+'" height="'+H+'" fill="transparent" style="cursor:pointer"/>';
+  });
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Monthly spending trend">'+g+bars+'</svg>';
+  el.querySelectorAll('[data-m]').forEach(function(r){ r.addEventListener('click', function(){ setMonth(r.getAttribute('data-m')); }); });
+}
+
+function renderActivity(){
+  var cardChips=document.getElementById('cardChips'), kindChips=document.getElementById('kindChips');
+  cardChips.innerHTML = ['All'].concat(DATA.cards).map(function(c){ return '<button class="fchip'+(S.card===c?' on':'')+'" data-card="'+esc(c)+'">'+esc(c)+'</button>'; }).join('');
+  var kinds=[['all','All'],['month','In '+monthName(S.month,true)],['pending','Pending'],['review','Needs review']];
+  kindChips.innerHTML = kinds.map(function(k){ return '<button class="fchip'+(S.kind===k[0]?' on':'')+'" data-kind="'+k[0]+'">'+k[1]+'</button>'; }).join('');
+  cardChips.querySelectorAll('[data-card]').forEach(function(b){ b.onclick=function(){ S.card=b.getAttribute('data-card'); S.shown=25; renderActivity(); }; });
+  kindChips.querySelectorAll('[data-kind]').forEach(function(b){ b.onclick=function(){ S.kind=b.getAttribute('data-kind'); S.shown=25; renderActivity(); }; });
+
+  var tx = DATA.txns.filter(function(t){
+    if(S.card!=='All' && t.card!==S.card) return false;
+    if(S.kind==='month') return t.month===S.month;
+    if(S.kind==='pending') return t.pending;
+    if(S.kind==='review') return t.review;
+    return true;
+  });
+  document.getElementById('actSub').textContent = tx.length+' item'+(tx.length===1?'':'s');
+  var list=document.getElementById('txList');
+  if(!tx.length){ list.innerHTML='<div class="empty">Nothing here</div>'; return; }
+  var html='', lastDay='', today=(DATA.today||'').slice(0,10);
+  tx.slice(0,S.shown).forEach(function(t){
+    var day=(t.date||'').slice(0,10);
+    if(day!==lastDay){
+      var dd = day&&today? daysBetween(day, today) : null, lbl;
+      if(dd===0) lbl='Today'; else if(dd===1) lbl='Yesterday';
+      else { var d=pd(day); lbl = d? d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric', year: day.slice(0,4)!==today.slice(0,4)?'numeric':undefined}) : 'No date'; }
+      html+='<div class="day">'+lbl+'</div>'; lastDay=day;
+    }
+    var ci = t.counts ? cat1Info(t.cat1) : {icon: t.type==='Ưu đãi thẻ'?'🎁':'💸', color:'#10b981', label:''};
+    var credit = t.amount<0;
+    var metaParts = [esc(t.card)];
+    if(t.counts) metaParts.push(esc(CAT2[t.cat2]||ci.label)); else metaParts.push(esc(tType(t.type)));
+    if(hasTime(t.date)) metaParts.push(pd(t.date).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}));
+    var badges = (t.pending?'<span class="chip pending">Pending</span>':'')+(t.review?'<span class="chip review">Review</span>':'');
+    html+='<div class="tx'+(t.counts?'':' muted')+'"><div class="ico" style="background:'+ci.color+'22">'+ci.icon+'</div>'+
+      '<div style="min-width:0"><div class="title" title="'+esc(t.desc)+'">'+esc(t.desc||tType(t.type))+'</div>'+
+      '<div class="meta">'+metaParts.join(' · ')+' '+badges+'</div></div>'+
+      '<div class="amt num'+(credit?' credit':'')+'">'+(credit?'+'+vnd(-t.amount):vnd(t.amount))+'</div></div>';
+  });
+  if(tx.length>S.shown) html+='<button class="more" id="moreBtn">Show more ('+(tx.length-S.shown)+')</button>';
+  list.innerHTML=html;
+  var mb=document.getElementById('moreBtn'); if(mb) mb.onclick=function(){ S.shown+=25; renderActivity(); };
+}
+
+function renderFoot(){
+  document.getElementById('foot').innerHTML =
+    'Read live from Google Sheet at '+fDT(DATA.loadedAt)+'<br>'+
+    'Latest bank alert recorded: '+(DATA.lastSync? fDT(DATA.lastSync) : '—')+' · Amounts in VND';
+}
+
+/* ---------- Interactions ---------- */
+function setMonth(m){ if(!m || !DATA.byMonth[m]) return; S.month=m; S.shown=25; render(); }
+document.getElementById('prevM').onclick=function(){ var i=DATA.months.indexOf(S.month); if(i>0) setMonth(DATA.months[i-1]); };
+document.getElementById('nextM').onclick=function(){ var i=DATA.months.indexOf(S.month); if(i<DATA.months.length-1) setMonth(DATA.months[i+1]); };
+document.getElementById('monthSel').onchange=function(e){ setMonth(e.target.value); };
+document.querySelectorAll('#basisSeg button').forEach(function(b){
+  b.onclick=function(){ S.basis=b.getAttribute('data-b'); document.querySelectorAll('#basisSeg button').forEach(function(x){x.classList.toggle('on',x===b);}); renderCategories(); };
+});
+document.querySelectorAll('#tabbar button').forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll('#tabbar button').forEach(function(x){x.classList.toggle('on',x===b);});
+    var t=document.getElementById(b.getAttribute('data-go')); if(t) t.scrollIntoView({behavior:'smooth',block:'start'});
+  };
+});
+
+function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._h); toast._h=setTimeout(function(){t.classList.remove('show');},2200); }
+
+function refresh(silent){
+  if(S.busy) return;
+  if(!(window.google && google.script && google.script.run)){ if(!silent) toast('Refresh is only available on the deployed web app'); return; }
+  S.busy=true; var btn=document.getElementById('refreshBtn'); btn.classList.add('spin');
+  google.script.run
+    .withSuccessHandler(function(s){
+      S.busy=false; btn.classList.remove('spin');
+      try{ DATA=JSON.parse(s); }catch(e){ DATA={error:String(e)}; }
+      S.loadedAtMs=Date.now(); render(); if(!silent) toast('Updated '+fDT(DATA.loadedAt));
+    })
+    .withFailureHandler(function(err){
+      S.busy=false; btn.classList.remove('spin'); toast('Refresh failed: '+(err && err.message || err));
+    })
+    .wa_api(KEY);
+}
+document.getElementById('refreshBtn').onclick=function(){ refresh(false); };
+// Coming back to the app (switching back from another app / unlocking the phone) → reload if it has been more than 60 s
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && Date.now()-S.loadedAtMs>60000) refresh(true); });
+// While the app stays open: reload every 5 minutes
+setInterval(function(){ if(document.visibilityState==='visible') refresh(true); }, 5*60*1000);
+
+render();
+</script>
+</body>
+</html>
